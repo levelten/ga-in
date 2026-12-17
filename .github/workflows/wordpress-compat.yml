@@ -32,6 +32,15 @@ jobs:
           fi
           echo "readme: $current, latest WordPress: $latest"
 
+      # Bump before Plugin Check: it fails any readme not tested up to the
+      # latest release, which is the very thing this workflow fixes.
+      - name: Mark as tested up to the latest release
+        if: steps.versions.outputs.outdated == 'true'
+        env:
+          LATEST: ${{ steps.versions.outputs.latest }}
+        run: |
+          sed -i -E "s/^Tested up to: .*/Tested up to: ${LATEST}/" readme.txt
+
       - name: Build the release folder
         if: steps.versions.outputs.outdated == 'true'
         run: mkdir -p build && rsync -a --exclude-from=.distignore ./ build/ga-in/
@@ -53,7 +62,6 @@ jobs:
             exit 0
           fi
           rm -rf build
-          sed -i -E "s/^Tested up to: .*/Tested up to: ${LATEST}/" readme.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
@@ -61,4 +69,4 @@ jobs:
           git push origin "$branch"
           gh pr create \
             --title "Tested up to WordPress ${LATEST}" \
-            --body "WordPress ${LATEST} is out and Plugin Check passed against it in the scheduled run. Smoke test a page view on ${LATEST}, then merge and release."
+            --body "WordPress ${LATEST} is out and Plugin Check passed against it in the scheduled run. Smoke test a page view on ${LATEST}, then merge: the readme deploy publishes it to wordpress.org, no release needed."

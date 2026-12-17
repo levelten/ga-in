@@ -1,0 +1,48 @@
+name: Deploy readme and assets to WordPress.org
+
+# Publishes readme.txt and .wordpress-org/ to wordpress.org without a release,
+# when a push to master changes only those: readme.txt goes to trunk and the
+# current stable tag, .wordpress-org/ to the assets folder. This is how a
+# "Tested up to" bump goes live. Code still ships through a GitHub release
+# (deploy.yml), and the action refuses to publish if any other file differs
+# from trunk, so unreleased code on master never goes out this way.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - readme.txt
+      - .wordpress-org/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # A release merge changes the Stable tag along with code. deploy.yml
+      # publishes it when the GitHub release is published, so skip it here
+      # rather than fail on the code that isn't live yet.
+      - name: Skip release merges
+        id: scope
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git diff "$BEFORE" "$GITHUB_SHA" -- readme.txt | grep -q '^[-+]Stable tag:'; then
+            echo "Stable tag changed: this is a release, which the Deploy workflow publishes."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: 10up/action-wordpress-plugin-asset-update@stable
+        if: steps.scope.outputs.skip != 'true'
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: ga-in
