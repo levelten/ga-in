@@ -77,7 +77,9 @@ Deliberately left out of 6.0; revisit if users ask.
 2. Merge to `master`.
 3. Publish a GitHub release tagged with the version (for example `6.0.0`). The Deploy workflow checks that the versions match and pushes to wordpress.org SVN. It needs the `SVN_USERNAME` and `SVN_PASSWORD` repository secrets.
 
-A weekly workflow opens a pull request to bump "Tested up to" when a new WordPress version ships, after Plugin Check passes against it.
+A merge to `master` that changes only `readme.txt` or `.wordpress-org/` goes live on wordpress.org without a release (the readme deploy workflow). It refuses to publish while unreleased code is on `master`.
+
+A weekly workflow opens a pull request to bump "Tested up to" when a new WordPress version ships, after Plugin Check passes against it. Merging it is all a new WordPress version needs.
 
 ## License
 
